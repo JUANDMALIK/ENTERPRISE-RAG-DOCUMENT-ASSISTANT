@@ -36,6 +36,9 @@ public class Document {
     @Column(name = "file_content", nullable = false)
     private byte[] fileContent;
 
+    @Column(name = "text_content", columnDefinition = "TEXT")
+    private String textContent;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private DocumentStatus status = DocumentStatus.PENDING;
@@ -94,6 +97,14 @@ public class Document {
 
     public byte[] getFileContent() {
         return fileContent;
+    }
+
+    public String getTextContent() {
+        return textContent;
+    }
+
+    public void setTextContent(String textContent) {
+        this.textContent = textContent;
     }
 
     public DocumentStatus getStatus() {

@@ -2,6 +2,7 @@ package com.axelor.ragassistant.document.controller;
 
 import com.axelor.ragassistant.document.entity.Document;
 import com.axelor.ragassistant.document.service.DocumentService;
+import com.axelor.ragassistant.document.service.PdfTextExtractionService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,9 +19,13 @@ import java.time.Instant;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final PdfTextExtractionService pdfTextExtractionService;
 
-    public DocumentController(DocumentService documentService) {
+    public DocumentController(
+            DocumentService documentService,
+            PdfTextExtractionService pdfTextExtractionService) {
         this.documentService = documentService;
+        this.pdfTextExtractionService = pdfTextExtractionService;
     }
 
     @PostMapping(
@@ -45,6 +50,12 @@ public class DocumentController {
                 document.getStatus().name(),
                 document.getUploadedAt()
         );
+    }
+
+    @PostMapping("/{documentId}/extract")
+    public PdfTextExtractionService.ExtractionResult extract(
+            @org.springframework.web.bind.annotation.PathVariable Long documentId) {
+        return pdfTextExtractionService.extract(documentId);
     }
 
     public record DocumentUploadResponse(
