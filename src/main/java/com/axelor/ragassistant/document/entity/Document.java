@@ -33,6 +33,9 @@ public class Document {
     @Column(name = "file_size", nullable = false)
     private Long fileSize;
 
+    @Column(name = "file_content", nullable = false)
+    private byte[] fileContent;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private DocumentStatus status = DocumentStatus.PENDING;
@@ -43,10 +46,12 @@ public class Document {
     protected Document() {
     }
 
-    public Document(String filename, String contentType, Long fileSize) {
+    public Document(String filename, String contentType, Long fileSize,
+                    byte[] fileContent) {
         this.filename = filename;
         this.contentType = contentType;
         this.fileSize = fileSize;
+        this.fileContent = fileContent;
     }
 
     @PrePersist
@@ -85,6 +90,10 @@ public class Document {
 
     public void setFileSize(Long fileSize) {
         this.fileSize = fileSize;
+    }
+
+    public byte[] getFileContent() {
+        return fileContent;
     }
 
     public DocumentStatus getStatus() {
