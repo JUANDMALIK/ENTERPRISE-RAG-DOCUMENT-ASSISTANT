@@ -72,13 +72,13 @@ class DocumentEmbeddingServiceTest {
 
         assertEquals(2, stored.size());
 
-        assertEquals("42-0", stored.get(0).getId());
+        assertEquals(java.util.UUID.nameUUIDFromBytes("42:0".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), stored.get(0).getId());
         assertEquals("abcdefghij", stored.get(0).getText());
         assertEquals(42L, stored.get(0).getMetadata().get("documentId"));
         assertEquals("sample.pdf", stored.get(0).getMetadata().get("filename"));
         assertEquals(0, stored.get(0).getMetadata().get("chunkIndex"));
 
-        assertEquals("42-1", stored.get(1).getId());
+        assertEquals(java.util.UUID.nameUUIDFromBytes("42:1".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(), stored.get(1).getId());
         assertEquals("ijklmnop", stored.get(1).getText());
         assertEquals(8, stored.get(1).getMetadata().get("startOffset"));
         assertEquals(16, stored.get(1).getMetadata().get("endOffset"));

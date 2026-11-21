@@ -1,9 +1,21 @@
-spring:
+﻿spring:
   application:
     name: enterprise-rag-document-assistant
   ai:
     model:
-      chat: ${AI_PROVIDER:openai}
+      chat: ${AI_PROVIDER:google-genai}
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            options:
+              model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+              dimensions: 1536
     openai:
       api-key: ${OPENAI_API_KEY:}
       chat:
@@ -25,3 +37,10 @@ spring:
         dimensions: 1536
         distance-type: COSINE_DISTANCE
         index-type: HNSW
+app:
+  rag:
+    retrieval:
+      top-k: 5
+      similarity-threshold: 0.70
+
+

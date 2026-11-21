@@ -3,6 +3,8 @@ package com.axelor.ragassistant.document.controller;
 import com.axelor.ragassistant.document.entity.Document;
 import com.axelor.ragassistant.document.service.DocumentService;
 import com.axelor.ragassistant.document.service.PdfTextExtractionService;
+import com.axelor.ragassistant.document.service.DocumentEmbeddingService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,12 +22,15 @@ public class DocumentController {
 
     private final DocumentService documentService;
     private final PdfTextExtractionService pdfTextExtractionService;
+    private final ObjectProvider<DocumentEmbeddingService> embeddingServiceProvider;
 
     public DocumentController(
             DocumentService documentService,
-            PdfTextExtractionService pdfTextExtractionService) {
+            PdfTextExtractionService pdfTextExtractionService,
+            ObjectProvider<DocumentEmbeddingService> embeddingServiceProvider) {
         this.documentService = documentService;
         this.pdfTextExtractionService = pdfTextExtractionService;
+        this.embeddingServiceProvider = embeddingServiceProvider;
     }
 
     @PostMapping(
@@ -52,6 +57,32 @@ public class DocumentController {
         );
     }
 
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProcessedDocumentResponse uploadAndProcess(
+            @RequestParam("file") MultipartFile file) {
+
+        Document document = documentService.upload(file);
+
+        PdfTextExtractionService.ExtractionResult extraction =
+                pdfTextExtractionService.extract(document.getId());
+
+        if (!"COMPLETED".equals(extraction.status())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Could not extract text from the uploaded PDF."
+            );
+        }
+
+        DocumentEmbeddingService.EmbeddingResult embedding =
+                embeddingServiceProvider.getObject().embedDocument(document.getId());
+
+        return new ProcessedDocumentResponse(
+                String.valueOf(embedding.documentId()),
+                embedding.filename(),
+                embedding.chunksStored()
+        );
+    }
+
     @PostMapping("/{documentId}/extract")
     public PdfTextExtractionService.ExtractionResult extract(
             @org.springframework.web.bind.annotation.PathVariable Long documentId) {
@@ -63,6 +94,13 @@ public class DocumentController {
             String filename,
             String status,
             Instant uploadedAt
+    ) {
+    }
+
+    public record ProcessedDocumentResponse(
+            String documentId,
+            String documentName,
+            int chunkCount
     ) {
     }
 }

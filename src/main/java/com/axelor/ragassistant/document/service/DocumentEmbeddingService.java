@@ -71,7 +71,7 @@ public class DocumentEmbeddingService {
 
             org.springframework.ai.document.Document vectorDocument =
                     org.springframework.ai.document.Document.builder()
-                            .id(document.getId() + "-" + chunk.chunkIndex())
+                            .id(java.util.UUID.nameUUIDFromBytes((document.getId() + ":" + chunk.chunkIndex()).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString())
                             .text(chunk.content())
                             .metadata(metadata)
                             .build();

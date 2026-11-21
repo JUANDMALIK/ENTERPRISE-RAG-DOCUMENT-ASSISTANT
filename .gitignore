@@ -37,3 +37,21 @@ build/
 .env
 .env.*
 !.env.example
+
+# Local backup and generated Maven files
+*.backup
+*.auto-backup
+*.week2-backup
+*.pre-gemini-backup
+*.before-dimensions-backup
+effective-pom
+effective-pom-before-gemini
+effective-pom-before-gemini.xml
+
+# Frontend dependencies
+frontend/node_modules/
+
+# Additional local backups and debug logs
+*-backup
+*-backup.*
+startup-error*.txt
