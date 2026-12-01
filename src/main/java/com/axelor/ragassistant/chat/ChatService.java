@@ -68,11 +68,19 @@ public class ChatService {
                     .append(document.getText())
                     .append("\n\n");
 
-            String sourceKey = documentId + "|" + filename;
+            Object chunkIndexValue = metadata.get("chunkIndex");
+
+            Integer chunkIndex = chunkIndexValue instanceof Number
+                    ? ((Number) chunkIndexValue).intValue()
+                    : chunkIndexValue != null
+                    ? Integer.parseInt(String.valueOf(chunkIndexValue))
+                    : null;
+
+            String sourceKey = documentId + "|" + filename + "|" + chunkIndex;
 
             sources.putIfAbsent(
                     sourceKey,
-                    new SourceReference(documentId, filename, null)
+                    new SourceReference(documentId, filename, chunkIndex)
             );
         }
 
