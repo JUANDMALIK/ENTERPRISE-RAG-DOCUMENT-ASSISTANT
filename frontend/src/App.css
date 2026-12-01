@@ -819,3 +819,62 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Enhanced source display */
+.message-sources {
+  margin-top: 10px;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.sources-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.sources-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #eef0ff;
+  color: #6468cb;
+  padding: 0 6px;
+}
+
+.message-sources ul {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.message-sources li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f8f8fc;
+  border-color: #e8e8f2;
+  max-width: 100%;
+}
+
+.source-document {
+  color: #42455a;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.source-chunk {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #eeeefe;
+  color: #6468cb;
+  font-size: 10px;
+  font-weight: 600;
+}
