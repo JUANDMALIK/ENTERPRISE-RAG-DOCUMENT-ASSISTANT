@@ -8,12 +8,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/documents")
-public class DocumentController {
+@RequestMapping("/api/documents/direct-index")
+public class DirectDocumentIngestionController {
 
     private final DocumentProcessingService documentProcessingService;
 
-    public DocumentController(DocumentProcessingService documentProcessingService) {
+    public DirectDocumentIngestionController(DocumentProcessingService documentProcessingService) {
         this.documentProcessingService = documentProcessingService;
     }
 

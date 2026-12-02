@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
+
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.Test;
 
 class PdfTextExtractorTest {
@@ -31,7 +33,8 @@ class PdfTextExtractorTest {
             try (PDPageContentStream content = new PDPageContentStream(
                     document, document.getPage(0))) {
                 content.beginText();
-                content.setFont(PDType1Font.HELVETICA, 12);
+                content.setFont(
+                        new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
                 content.newLineAtOffset(50, 700);
                 content.showText(text);
                 content.endText();

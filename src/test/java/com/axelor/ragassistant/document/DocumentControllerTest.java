@@ -14,8 +14,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.context.annotation.Import;
+import com.axelor.ragassistant.config.ApiSecurityConfiguration;
 
-@WebMvcTest(DocumentController.class)
+@WebMvcTest(DirectDocumentIngestionController.class)
+@Import(ApiSecurityConfiguration.class)
 class DocumentControllerTest {
 
     @Autowired
@@ -33,7 +36,7 @@ class DocumentControllerTest {
         MockMultipartFile file = new MockMultipartFile(
                 "file", "guide.pdf", "application/pdf", "pdf-content".getBytes());
 
-        mockMvc.perform(multipart("/api/documents/upload").file(file))
+        mockMvc.perform(multipart("/api/documents/direct-index/upload").file(file))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.documentId").value("doc-1"))
                 .andExpect(jsonPath("$.pageCount").value(2))
@@ -44,7 +47,7 @@ class DocumentControllerTest {
 
     @Test
     void rejectsUploadWithoutFile() throws Exception {
-        mockMvc.perform(multipart("/api/documents/upload"))
+        mockMvc.perform(multipart("/api/documents/direct-index/upload"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(documentProcessingService);
