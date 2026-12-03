@@ -37,7 +37,7 @@ Embeddings are disabled by default (`AI_EMBEDDING_PROVIDER=none`). To enable Ope
 
 Schema initialization is disabled by default. To let the application create its pgvector schema, set `PGVECTOR_INITIALIZE_SCHEMA=true`; the database user will need permission to create the required schema objects. Otherwise, provision the schema separately.
 
-Uploaded PDFs can be ingested through `POST /api/documents/upload`. The endpoint extracts text, splits it into chunks, and indexes them in pgvector. Configure PostgreSQL and an embedding model as described below before uploading.
+Uploaded PDFs can be ingested through `POST /api/documents/upload`. The endpoint extracts text, splits it into chunks, and indexes them in pgvector. Configure PostgreSQL and an embedding model as described above before uploading or using retrieval-grounded chat. Chat performs similarity search over the top five matching chunks and instructs the model to answer from those sources.
 
 When using Ollama for chat with OpenAI embeddings, activate both Maven profiles so both model integrations are available:
 
@@ -87,6 +87,12 @@ objects. Otherwise, provision the schema separately.
 `DocumentIngestionService` accepts document text, splits it with Spring AI's
 `TokenTextSplitter`, stores chunks and their document/chunk metadata through
 the PGvector `VectorStore`, and provides similarity search.
+
+Search indexed chunks directly with `GET /api/documents/search?query=leave%20policy&topK=5`.
+The response contains the chunk text, source document metadata, chunk index,
+and vector similarity score. The `topK` value defaults to 5 and must be
+between 1 and 100. `POST /api/chat` uses the same vector search to supply
+retrieved excerpts and source labels to the language model.
 
 When using Ollama for chat with OpenAI embeddings, activate both Maven profiles
 (`-Popenai,ollama`) so the OpenAI embedding implementation is available.
