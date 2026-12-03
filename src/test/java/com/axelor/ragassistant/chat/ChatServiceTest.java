@@ -10,6 +10,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -36,8 +37,9 @@ class ChatServiceTest {
         when(this.requestSpec.system(anyString())).thenReturn(this.requestSpec);
         when(this.requestSpec.user(anyString())).thenReturn(this.requestSpec);
         when(this.requestSpec.call()).thenReturn(this.responseSpec);
-        when(this.responseSpec.entity(StructuredChatAnswer.class))
-                .thenReturn(new StructuredChatAnswer("The policy provides 20 days.", List.of(1)));
+        when(this.responseSpec.content()).thenReturn("""
+                {"answer":"The policy provides 20 days.","citations":[1]}
+                """);
     }
 
     @Test
@@ -53,12 +55,16 @@ class ChatServiceTest {
         ChatResult result = this.service.chatWithContext("How much leave?");
         org.mockito.ArgumentCaptor<String> prompt =
                 org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.ArgumentCaptor<String> systemPrompt =
+                org.mockito.ArgumentCaptor.forClass(String.class);
 
         assertEquals("The policy provides 20 days. [1]", result.answer());
         assertEquals(1, result.sources().size());
         assertEquals("leave-policy.pdf", result.sources().get(0).documentName());
         assertEquals(2, result.sources().get(0).chunkIndex());
         verify(this.documentRetrievalService).search("How much leave?");
+        verify(this.requestSpec).system(systemPrompt.capture());
+        assertTrue(systemPrompt.getValue().contains("\"properties\""));
         verify(this.requestSpec).user(prompt.capture());
         assertTrue(prompt.getValue().contains("Employees receive 20 days"));
         assertTrue(prompt.getValue().contains("Source: leave-policy.pdf, chunk 2"));
@@ -75,5 +81,28 @@ class ChatServiceTest {
         assertTrue(result.answer().contains("couldn't find relevant information"));
         assertTrue(result.sources().isEmpty());
         verifyNoInteractions(this.chatClient);
+    }
+
+    @Test
+    void mapsAnAnswerWithoutCitationsToAnEmptyCitationList() {
+        when(this.documentRetrievalService.search("What is covered?"))
+                .thenReturn(List.of(new Document(
+                        "The policy covers annual leave.",
+                        Map.of("filename", "leave-policy.pdf", "chunkIndex", 0))));
+        when(this.responseSpec.content()).thenReturn("{\"answer\":\"Annual leave is covered.\"}");
+
+        ChatResult result = this.service.chatWithContext("What is covered?");
+
+        assertEquals("Annual leave is covered.", result.answer());
+        assertEquals(1, result.sources().size());
+    }
+
+    @Test
+    void reportsInvalidStructuredOutputInsteadOfReturningAnUnparsedAnswer() {
+        when(this.documentRetrievalService.search("Question"))
+                .thenReturn(List.of(new Document("Some source content.")));
+        when(this.responseSpec.content()).thenReturn("not valid JSON");
+
+        assertThrows(RuntimeException.class, () -> this.service.chatWithContext("Question"));
     }
 }

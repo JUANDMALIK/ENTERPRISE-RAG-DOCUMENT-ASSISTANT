@@ -6,12 +6,19 @@ import java.util.List;
 import java.util.Map;
 
 import com.axelor.ragassistant.document.DocumentRetrievalService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.document.Document;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ChatService {
+
+    private static final Logger logger = LoggerFactory.getLogger(ChatService.class);
+    private static final BeanOutputConverter<StructuredChatAnswer> OUTPUT_CONVERTER =
+            new BeanOutputConverter<>(StructuredChatAnswer.class);
 
     private final ChatClient chatClient;
     private final DocumentRetrievalService documentRetrievalService;
@@ -27,6 +34,7 @@ public class ChatService {
 
     public ChatResult chatWithContext(String message) {
         List<Document> documents = this.documentRetrievalService.search(message);
+        logger.debug("Retrieved {} document chunks for chat", documents.size());
         if (documents.isEmpty()) {
             return new ChatResult(
                     "I couldn't find relevant information in the uploaded documents to answer your question.",
@@ -59,7 +67,7 @@ public class ChatService {
                     new SourceReference(documentId, filename, chunkIndex));
         }
 
-        StructuredChatAnswer structuredAnswer = this.chatClient.prompt()
+        String structuredResponse = this.chatClient.prompt()
                 .system("""
                         You are an enterprise document assistant.
 
@@ -75,7 +83,7 @@ public class ChatService {
 
                         Only cite reference numbers that appear in the supplied document context.
                         If no context reference supports the answer, return an empty citations list.
-                        """)
+                        """ + "\n\n" + OUTPUT_CONVERTER.getFormat())
                 .user("""
                         Document context:
                         %s
@@ -84,22 +92,30 @@ public class ChatService {
                         %s
                         """.formatted(context, message))
                 .call()
-                .entity(StructuredChatAnswer.class);
+                .content();
 
-        if (structuredAnswer == null
-                || structuredAnswer.answer() == null
-                || structuredAnswer.answer().isBlank()) {
+        if (structuredResponse == null || structuredResponse.isBlank()) {
+            throw new IllegalStateException("The AI returned an empty structured answer.");
+        }
+        StructuredChatAnswer parsedAnswer = OUTPUT_CONVERTER.convert(structuredResponse);
+
+        if (parsedAnswer == null
+                || parsedAnswer.answer() == null
+                || parsedAnswer.answer().isBlank()) {
             throw new IllegalStateException("The AI returned an empty structured answer.");
         }
 
-        String answer = structuredAnswer.answer().trim();
-        for (Integer citation : structuredAnswer.citations()) {
+        String answer = parsedAnswer.answer().trim();
+        for (Integer citation : parsedAnswer.citations()) {
             if (citation != null && citation >= 1 && citation <= documents.size()
                     && !answer.contains("[" + citation + "]")) {
                 answer += " [" + citation + "]";
             }
         }
 
+        logger.debug(
+                "Parsed structured answer with {} citation references",
+                parsedAnswer.citations().size());
         return new ChatResult(answer, new ArrayList<>(sources.values()));
     }
 
