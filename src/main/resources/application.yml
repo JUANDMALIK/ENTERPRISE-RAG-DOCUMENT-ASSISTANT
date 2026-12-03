@@ -1,20 +1,21 @@
-spring:
+﻿spring:
   application:
     name: enterprise-rag-document-assistant
-  servlet:
-    multipart:
-      max-file-size: ${PDF_MAX_FILE_SIZE:20MB}
-      max-request-size: ${PDF_MAX_REQUEST_SIZE:20MB}
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/enterprise_rag}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:}
-    hikari:
-      connection-timeout: 5000
   ai:
     model:
-      chat: ${AI_PROVIDER:openai}
-      embedding: ${AI_EMBEDDING_PROVIDER:none}
+      chat: ${AI_PROVIDER:google-genai}
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            options:
+              model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+              dimensions: 1536
     openai:
       api-key: ${OPENAI_API_KEY:}
       chat:
@@ -22,8 +23,7 @@ spring:
           model: ${OPENAI_MODEL:gpt-4o-mini}
       embedding:
         options:
-          model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
-          dimensions: ${OPENAI_EMBEDDING_DIMENSIONS:1536}
+          model: text-embedding-3-small
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
@@ -31,6 +31,16 @@ spring:
           model: ${OLLAMA_MODEL:llama3.2}
     vectorstore:
       pgvector:
-        dimensions: ${PGVECTOR_DIMENSIONS:1536}
+        initialize-schema: true
+        schema-name: public
+        table-name: vector_store
+        dimensions: 1536
         distance-type: COSINE_DISTANCE
-        initialize-schema: ${PGVECTOR_INITIALIZE_SCHEMA:false}
+        index-type: HNSW
+app:
+  rag:
+    retrieval:
+      top-k: 5
+      similarity-threshold: 0.70
+
+

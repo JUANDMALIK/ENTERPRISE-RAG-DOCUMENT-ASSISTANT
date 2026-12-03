@@ -1,5 +1,7 @@
 package com.axelor.ragassistant.chat;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,12 +21,22 @@ public class ChatController {
 
     @PostMapping
     public ChatResponse chat(@Valid @RequestBody ChatRequest request) {
-        return new ChatResponse(chatService.chat(request.message()));
+        ChatResult result = chatService.chatWithContext(request.message());
+
+        // Compatibility fallback for older tests or mocked services.
+        if (result == null) {
+            return new ChatResponse(chatService.chat(request.message()), List.of());
+        }
+
+        return new ChatResponse(result.answer(), result.sources());
     }
 
     public record ChatRequest(@NotBlank String message) {
     }
 
-    public record ChatResponse(String answer) {
+    public record ChatResponse(
+            String answer,
+            List<SourceReference> sources
+    ) {
     }
 }

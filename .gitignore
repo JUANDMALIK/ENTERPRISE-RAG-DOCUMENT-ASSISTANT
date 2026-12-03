@@ -1,4 +1,57 @@
+HELP.md
 target/
-.env
-.idea/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
 .vscode/
+
+# Logs and environment secrets
+*.log
+.env
+.env.*
+!.env.example
+
+# Local backup and generated Maven files
+*.backup
+*.auto-backup
+*.week2-backup
+*.pre-gemini-backup
+*.before-dimensions-backup
+effective-pom
+effective-pom-before-gemini
+effective-pom-before-gemini.xml
+
+# Frontend dependencies
+frontend/node_modules/
+
+# Additional local backups and debug logs
+*-backup
+*-backup.*
+startup-error*.txt
