@@ -31,3 +31,15 @@ npm run dev
 
 ## Objective
 Provide document-grounded answers to questions about uploaded PDF files.
+
+## Document retrieval API
+
+Search indexed document chunks with `GET /api/documents/search?query=leave%20policy&topK=5`.
+The result includes chunk content, source document metadata, chunk index, and
+similarity score. `topK` defaults to 5 and must be between 1 and 100.
+
+`POST /api/chat` retrieves chunks from pgvector using the configured
+`app.rag.retrieval.top-k` and `app.rag.retrieval.similarity-threshold`, then
+returns a grounded answer with source references. Configure PostgreSQL,
+pgvector, and the selected embedding provider before uploading or searching
+documents.

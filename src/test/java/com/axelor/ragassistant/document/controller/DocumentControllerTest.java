@@ -10,14 +10,18 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import com.axelor.ragassistant.config.ApiSecurityConfiguration;
 import com.axelor.ragassistant.document.service.DocumentEmbeddingService;
+import com.axelor.ragassistant.document.DocumentRetrievalService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -36,6 +40,9 @@ class DocumentControllerTest {
 
     @MockitoBean
     private PdfTextExtractionService pdfTextExtractionService;
+
+    @MockitoBean
+    private DocumentRetrievalService documentRetrievalService;
 
     @Test
     @WithMockUser
@@ -63,5 +70,26 @@ class DocumentControllerTest {
                 .andExpect(jsonPath("$.filename").value("handbook.pdf"))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.uploadedAt").exists());
+    }
+
+    @Test
+    @WithMockUser
+    void searchesSimilarChunksAndReturnsTheirSourceMetadata() throws Exception {
+        when(documentRetrievalService.search("leave policy", 3))
+                .thenReturn(List.of(new org.springframework.ai.document.Document(
+                        "Annual leave is 20 days.",
+                        Map.of(
+                                "documentId", 42L,
+                                "filename", "leave-policy.pdf",
+                                "chunkIndex", 2))));
+
+        mockMvc.perform(get("/api/documents/search")
+                        .param("query", "leave policy")
+                        .param("topK", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].content").value("Annual leave is 20 days."))
+                .andExpect(jsonPath("$[0].documentId").value("42"))
+                .andExpect(jsonPath("$[0].documentName").value("leave-policy.pdf"))
+                .andExpect(jsonPath("$[0].chunkIndex").value(2));
     }
 }

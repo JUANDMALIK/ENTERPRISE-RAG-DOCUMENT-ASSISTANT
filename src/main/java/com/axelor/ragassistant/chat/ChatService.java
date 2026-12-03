@@ -5,30 +5,20 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.axelor.ragassistant.document.DocumentRetrievalService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
-import org.springframework.ai.vectorstore.SearchRequest;
-import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ChatService {
 
     private final ChatClient chatClient;
-    private final VectorStore vectorStore;
-    private final int topK;
-    private final double similarityThreshold;
+    private final DocumentRetrievalService documentRetrievalService;
 
-    public ChatService(
-            ChatClient chatClient,
-            VectorStore vectorStore,
-            @Value("${app.rag.retrieval.top-k:5}") int topK,
-            @Value("${app.rag.retrieval.similarity-threshold:0.70}") double similarityThreshold) {
+    public ChatService(ChatClient chatClient, DocumentRetrievalService documentRetrievalService) {
         this.chatClient = chatClient;
-        this.vectorStore = vectorStore;
-        this.topK = topK;
-        this.similarityThreshold = similarityThreshold;
+        this.documentRetrievalService = documentRetrievalService;
     }
 
     public String chat(String message) {
@@ -36,55 +26,40 @@ public class ChatService {
     }
 
     public ChatResult chatWithContext(String message) {
-
-        List<Document> documents = vectorStore.similaritySearch(
-                SearchRequest.builder()
-                        .query(message)
-                        .topK(topK)
-                        .similarityThreshold(similarityThreshold)
-                        .build()
-        );
-
-        if (documents == null || documents.isEmpty()) {
+        List<Document> documents = this.documentRetrievalService.search(message);
+        if (documents.isEmpty()) {
             return new ChatResult(
                     "I couldn't find relevant information in the uploaded documents to answer your question.",
-                    List.of()
-            );
+                    List.of());
         }
 
         StringBuilder context = new StringBuilder();
         Map<String, SourceReference> sources = new LinkedHashMap<>();
 
-        for (int i = 0; i < documents.size(); i++) {
-            Document document = documents.get(i);
+        for (int index = 0; index < documents.size(); index++) {
+            Document document = documents.get(index);
             Map<String, Object> metadata = document.getMetadata();
+            String documentId = metadataString(metadata, "documentId", "document_id", "unknown");
+            String filename = metadataString(metadata, "filename", "document_name", "Uploaded document");
+            Integer chunkIndex = metadataInteger(metadata, "chunkIndex", "chunk_index");
 
-            String documentId = String.valueOf(metadata.getOrDefault("documentId", "unknown"));
-            String filename = String.valueOf(metadata.getOrDefault("filename", "Uploaded document"));
-
-            context.append("[")
-                    .append(i + 1)
-                    .append("] ")
+            context.append('[')
+                    .append(index + 1)
+                    .append("] Source: ")
+                    .append(filename)
+                    .append(", chunk ")
+                    .append(chunkIndex == null ? "unknown" : chunkIndex)
+                    .append('\n')
                     .append(document.getText())
                     .append("\n\n");
 
-            Object chunkIndexValue = metadata.get("chunkIndex");
-
-            Integer chunkIndex = chunkIndexValue instanceof Number
-                    ? ((Number) chunkIndexValue).intValue()
-                    : chunkIndexValue != null
-                    ? Integer.parseInt(String.valueOf(chunkIndexValue))
-                    : null;
-
             String sourceKey = documentId + "|" + filename + "|" + chunkIndex;
-
             sources.putIfAbsent(
                     sourceKey,
-                    new SourceReference(documentId, filename, chunkIndex)
-            );
+                    new SourceReference(documentId, filename, chunkIndex));
         }
 
-        StructuredChatAnswer structuredAnswer = chatClient.prompt()
+        StructuredChatAnswer structuredAnswer = this.chatClient.prompt()
                 .system("""
                         You are an enterprise document assistant.
 
@@ -118,8 +93,6 @@ public class ChatService {
         }
 
         String answer = structuredAnswer.answer().trim();
-
-        // Add valid citation markers if the model returned them separately.
         for (Integer citation : structuredAnswer.citations()) {
             if (citation != null && citation >= 1 && citation <= documents.size()
                     && !answer.contains("[" + citation + "]")) {
@@ -128,5 +101,31 @@ public class ChatService {
         }
 
         return new ChatResult(answer, new ArrayList<>(sources.values()));
+    }
+
+    private static String metadataString(
+            Map<String, Object> metadata,
+            String camelCaseKey,
+            String snakeCaseKey,
+            String fallback) {
+        Object value = metadata.get(camelCaseKey);
+        if (value == null) {
+            value = metadata.get(snakeCaseKey);
+        }
+        return value == null ? fallback : value.toString();
+    }
+
+    private static Integer metadataInteger(
+            Map<String, Object> metadata,
+            String camelCaseKey,
+            String snakeCaseKey) {
+        Object value = metadata.get(camelCaseKey);
+        if (value == null) {
+            value = metadata.get(snakeCaseKey);
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        return value == null ? null : Integer.valueOf(value.toString());
     }
 }

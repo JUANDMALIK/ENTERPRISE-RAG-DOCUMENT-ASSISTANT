@@ -22,4 +22,5 @@ public class DirectDocumentIngestionController {
             @RequestParam("file") MultipartFile file) {
         return ResponseEntity.ok(documentProcessingService.process(file));
     }
+
 }

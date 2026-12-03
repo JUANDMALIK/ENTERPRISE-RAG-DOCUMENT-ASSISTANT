@@ -52,4 +52,5 @@ class DocumentControllerTest {
 
         verifyNoInteractions(documentProcessingService);
     }
+
 }
